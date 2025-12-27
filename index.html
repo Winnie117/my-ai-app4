@@ -1,0 +1,654 @@
+<!-- Chosen Palette: Warm Neutrals (Main App) + Dark GitHub Theme (Guide Module) -->
+<!-- Application Structure Plan:
+    1. Main App: V2 structure maintained (Home, Process, Publishing, Packaging, Prompting).
+    2. Guide Module: FULL 5-step detailed GitHub guide integrated into 'view-github-guide'.
+    Rationale: Combines the approachable V2 interface with the rigorous, step-by-step technical guide requested. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 零基础开发与发布指南 (完整版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- V2 Base Styles --- */
+        body { font-family: 'Noto Sans SC', sans-serif; background-color: #f5f5f4; color: #1c1917; }
+        .chart-container { position: relative; width: 100%; max-width: 600px; margin: 0 auto; height: 300px; max-height: 400px; }
+        @media (min-width: 768px) { .chart-container { height: 350px; } }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .active-nav { border-bottom: 2px solid #3b82f6; color: #1d4ed8; font-weight: 600; }
+        .hidden-content { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .code-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+        .code-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .code-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+
+        /* --- GitHub Guide Detailed Styles (Dark Module) --- */
+        .gh-wrapper { background-color: #0d1117; color: #c9d1d9; border-radius: 12px; }
+        .gh-btn-green { background-color: #238636; color: white; border: 1px solid rgba(240,246,252,0.1); transition: all 0.2s; }
+        .gh-btn-green:hover { background-color: #2ea043; }
+        .gh-btn-green:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(100%); }
+        .gh-box { background-color: #161b22; border: 1px solid #30363d; }
+        .gh-input { background-color: #0d1117; border: 1px solid #30363d; color: #c9d1d9; }
+        .gh-step-completed { border-left: 4px solid #238636; opacity: 0.6; }
+        .gh-step-active { border-left: 4px solid #58a6ff; box-shadow: 0 0 15px rgba(88, 166, 255, 0.1); }
+        .gh-step-pending { border-left: 4px solid #30363d; opacity: 0.4; pointer-events: none; }
+        .checkmark { display: none; }
+        .gh-step-completed .checkmark { display: inline; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Navigation (V2 Style) -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="navTo('home')">
+                    <span class="text-2xl">🚀</span>
+                    <span class="font-bold text-xl tracking-tight text-stone-800">AI 开发+发布向导</span>
+                </div>
+                <!-- Desktop Nav -->
+                <div class="hidden md:flex space-x-6">
+                    <button onclick="navTo('home')" id="nav-home" class="nav-btn active-nav px-3 py-2 transition-colors">总览</button>
+                    <button onclick="navTo('process')" id="nav-process" class="nav-btn text-stone-600 hover:text-stone-900 px-3 py-2 transition-colors">开发流程</button>
+                    <button onclick="navTo('publishing')" id="nav-publishing" class="nav-btn text-stone-600 hover:text-stone-900 px-3 py-2 transition-colors font-semibold text-blue-600">发布网页</button>
+                    <button onclick="navTo('packaging')" id="nav-packaging" class="nav-btn text-stone-600 hover:text-stone-900 px-3 py-2 transition-colors">打包安卓</button>
+                    <button onclick="navTo('prompting')" id="nav-prompting" class="nav-btn text-stone-600 hover:text-stone-900 px-3 py-2 transition-colors">提示词</button>
+                </div>
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-btn" class="text-stone-600 hover:text-stone-900 focus:outline-none">
+                        <span class="text-2xl">☰</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-100 shadow-lg absolute w-full z-50">
+            <button onclick="navTo('home')" class="block w-full text-left px-4 py-3 text-stone-600 hover:bg-stone-50 border-b border-gray-50">总览</button>
+            <button onclick="navTo('process')" class="block w-full text-left px-4 py-3 text-stone-600 hover:bg-stone-50 border-b border-gray-50">开发流程</button>
+            <button onclick="navTo('publishing')" class="block w-full text-left px-4 py-3 text-blue-600 font-semibold hover:bg-stone-50 border-b border-gray-50">发布网页</button>
+            <button onclick="navTo('packaging')" class="block w-full text-left px-4 py-3 text-stone-600 hover:bg-stone-50 border-b border-gray-50">打包安卓</button>
+            <button onclick="navTo('prompting')" class="block w-full text-left px-4 py-3 text-stone-600 hover:bg-stone-50">提示词</button>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-6xl mx-auto px-4 py-8 w-full">
+
+        <!-- SECTION: HOME / DASHBOARD (V2) -->
+        <section id="view-home" class="fade-in space-y-8">
+            <div class="text-center space-y-4 mb-12 bg-gradient-to-b from-white to-stone-50 p-8 rounded-2xl border border-stone-100">
+                <div class="inline-block bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold mb-2">v2.2 完整版</div>
+                <h1 class="text-4xl md:text-5xl font-bold text-stone-800">小白的 AI 开发之路</h1>
+                <p class="text-lg text-stone-600 max-w-2xl mx-auto">
+                    无需任何代码基础。利用 AI 生成代码，一键发布成网页分享给网友，或者打包成安卓 App。
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4 mt-6">
+                    <button onclick="navTo('publishing')" class="bg-stone-800 hover:bg-black text-white font-medium py-3 px-8 rounded-full transition shadow-lg flex items-center justify-center gap-2">
+                        <span>🌐</span> 我要发布网页
+                    </button>
+                    <button onclick="navTo('packaging')" class="bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 font-medium py-3 px-8 rounded-full transition shadow-sm flex items-center justify-center gap-2">
+                        <span>🤖</span> 我要打包 App
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats & Concepts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+                <!-- Chart 1: Workflow Time -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100">
+                    <h3 class="font-bold text-lg text-stone-800 mb-4">从想法到上线：时间分配</h3>
+                    <p class="text-sm text-stone-500 mb-4">使用 Netlify 等工具，发布只需要几秒钟。</p>
+                    <div class="chart-container">
+                        <canvas id="efficiencyChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Info Cards -->
+                <div class="grid grid-cols-1 gap-4">
+                    <div class="bg-blue-50 p-6 rounded-xl border border-blue-100 flex items-start gap-4">
+                        <div class="text-3xl">📝</div>
+                        <div>
+                            <h3 class="font-bold text-blue-900">1. 生成 (HTML)</h3>
+                            <p class="text-sm text-blue-700 mt-1">就像这个文件一样，AI 给你一个单文件，包含了所有功能。</p>
+                        </div>
+                    </div>
+                    <div class="bg-green-50 p-6 rounded-xl border border-green-100 flex items-start gap-4">
+                        <div class="text-3xl">🌐</div>
+                        <div>
+                            <h3 class="font-bold text-green-900">2. 发布 (Web)</h3>
+                            <p class="text-sm text-green-700 mt-1">拖拽上传，即刻获得 URL，无需服务器费用，分享最方便。</p>
+                        </div>
+                    </div>
+                    <div class="bg-purple-50 p-6 rounded-xl border border-purple-100 flex items-start gap-4">
+                        <div class="text-3xl">📱</div>
+                        <div>
+                            <h3 class="font-bold text-purple-900">3. 打包 (APK)</h3>
+                            <p class="text-sm text-purple-700 mt-1">给网页套个壳，变成真正的安卓软件。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PROCESS (V2) -->
+        <section id="view-process" class="hidden-content fade-in">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">第一步：制作内容</h2>
+                <p class="text-stone-600">这是基础。你需要先利用 AI 得到一个像当前页面一样的 HTML 文件。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div onclick="updateProcess(0)" class="process-card cursor-pointer bg-blue-50 border-2 border-blue-500 p-4 rounded-lg text-center hover:bg-blue-100 transition" id="p-step-0">
+                    <div class="font-bold text-blue-800">1. 对话生成</div>
+                </div>
+                <div onclick="updateProcess(1)" class="process-card cursor-pointer bg-white border border-stone-200 p-4 rounded-lg text-center hover:bg-stone-50 transition" id="p-step-1">
+                    <div class="font-bold text-stone-700">2. 本地保存</div>
+                </div>
+                <div onclick="updateProcess(2)" class="process-card cursor-pointer bg-white border border-stone-200 p-4 rounded-lg text-center hover:bg-stone-50 transition" id="p-step-2">
+                    <div class="font-bold text-stone-700">3. 浏览器测试</div>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-md border border-stone-100 min-h-[250px]" id="process-detail">
+                <!-- JS Injected Content -->
+            </div>
+        </section>
+
+        <!-- SECTION: PUBLISHING (V2 - With Entry Point) -->
+        <section id="view-publishing" class="hidden-content fade-in">
+            <div class="mb-8">
+                <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">最推荐分享方式</span>
+                <h2 class="text-3xl font-bold text-stone-800 mt-2 mb-2">如何生成在线链接？</h2>
+                <p class="text-stone-600">你的朋友没有 AI 账号？没关系。只要你有这个 HTML 文件，就可以免费把它发布到互联网上。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Method 1: Netlify -->
+                <div class="bg-white rounded-xl shadow-lg border border-stone-100 overflow-hidden flex flex-col">
+                    <div class="bg-gradient-to-r from-teal-500 to-cyan-600 p-4 text-white">
+                        <h3 class="font-bold text-xl">方案 A: Netlify Drop (傻瓜式)</h3>
+                        <p class="text-sm opacity-90">无需代码命令，拖拽即用</p>
+                    </div>
+                    <div class="p-6 flex-grow space-y-4">
+                        <div class="flex items-start gap-3">
+                            <span class="bg-stone-100 px-2 py-1 rounded font-mono text-sm font-bold">Step 1</span>
+                            <p class="text-sm text-stone-600">在电脑桌面新建一个文件夹（例如命名为 <code>ai-app</code>）。</p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="bg-stone-100 px-2 py-1 rounded font-mono text-sm font-bold">Step 2</span>
+                            <p class="text-sm text-stone-600">把你的 HTML 文件放入文件夹，并**必须**重命名为 <code class="bg-yellow-100 px-1 text-red-600 font-bold">index.html</code>。</p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="bg-stone-100 px-2 py-1 rounded font-mono text-sm font-bold">Step 3</span>
+                            <p class="text-sm text-stone-600">访问 <strong>app.netlify.com/drop</strong>。</p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="bg-stone-100 px-2 py-1 rounded font-mono text-sm font-bold">Step 4</span>
+                            <p class="text-sm text-stone-600">把你的文件夹直接拖进网页里的虚线框。等待几秒，链接生成！</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Method 2: GitHub Pages (Entry Point) -->
+                <div class="bg-white rounded-xl shadow-lg border border-stone-100 overflow-hidden flex flex-col">
+                    <div class="bg-stone-800 p-4 text-white">
+                        <h3 class="font-bold text-xl">方案 B: GitHub Pages (进阶)</h3>
+                        <p class="text-sm opacity-90">稳定，且更有“极客”范儿</p>
+                    </div>
+                    <div class="p-6 flex-grow flex flex-col justify-between">
+                        <div class="space-y-4 mb-6">
+                            <p class="text-stone-600">这是程序员最常用的免费托管方式。虽然听起来复杂，但其实只需要 5 步。</p>
+                            <div class="bg-stone-50 p-3 rounded text-sm text-stone-500">
+                                <strong>核心优势：</strong>
+                                <ul class="list-disc list-inside mt-1">
+                                    <li>完全免费</li>
+                                    <li>永久有效</li>
+                                    <li>无广告</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- The Interaction Trigger -->
+                        <button onclick="navTo('github-guide')" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow-md transition transform hover:scale-[1.02] flex items-center justify-center gap-2">
+                            <span>🚀</span> 开始交互式教程 (完整版)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: GITHUB INTERACTIVE GUIDE (FULL DETAILED MODULE) -->
+        <section id="view-github-guide" class="hidden-content fade-in">
+            <!-- Header for the Sub-module -->
+            <div class="flex items-center gap-4 mb-6">
+                <button onclick="navTo('publishing')" class="text-stone-500 hover:text-stone-800 flex items-center gap-1 font-medium transition group">
+                    <span class="group-hover:-translate-x-1 transition">←</span> 返回发布选项
+                </button>
+                <div class="h-6 w-px bg-stone-300"></div>
+                <span class="text-stone-400 text-sm">互动教程模块 (完整版)</span>
+            </div>
+
+            <!-- Dark Mode Container -->
+            <div class="gh-wrapper p-4 md:p-8 shadow-2xl">
+                <div class="max-w-3xl mx-auto">
+                    <div class="text-center mb-10">
+                        <div class="flex justify-center mb-4"><span class="text-5xl">😺</span></div>
+                        <h1 class="text-3xl font-bold text-white mb-2">GitHub Pages 部署向导</h1>
+                        <p class="text-stone-400">无需安装 Git 软件，无需命令行。全程使用浏览器网页操作。</p>
+                        
+                        <!-- Progress -->
+                        <div class="mt-6 w-full bg-gray-800 rounded-full h-2.5">
+                            <div id="gh-progress-bar" class="bg-green-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2 text-right" id="gh-progress-text">进度: 0/5</p>
+                    </div>
+
+                    <!-- Steps Container -->
+                    <div class="space-y-6">
+                        <!-- Step 1: Preparation -->
+                        <div id="gh-step-1" class="gh-box rounded-md p-6 gh-step-active transition-all duration-300">
+                            <div class="flex justify-between items-start">
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <span class="bg-gray-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">1</span>
+                                    准备工作 <span class="checkmark text-green-500 ml-2">✓</span>
+                                </h2>
+                                <button onclick="ghCompleteStep(1)" id="gh-btn-1" class="gh-btn-green px-4 py-1.5 rounded-md text-sm font-bold" disabled>我已准备好</button>
+                            </div>
+                            <div class="mt-4 space-y-3 text-stone-300">
+                                <p>在开始之前，请确保你已经完成了以下两件事：</p>
+                                <div class="flex items-center gap-3 p-3 bg-gray-800 rounded border border-gray-700">
+                                    <input type="checkbox" id="gh-check1a" class="w-5 h-5 accent-green-500" onchange="ghCheckInputs(1)">
+                                    <label for="gh-check1a" class="cursor-pointer">拥有一个 GitHub 账号并已登录。</label>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 bg-gray-800 rounded border border-gray-700">
+                                    <input type="checkbox" id="gh-check1b" class="w-5 h-5 accent-green-500" onchange="ghCheckInputs(1)">
+                                    <label for="gh-check1b" class="cursor-pointer">
+                                        电脑上有一个文件夹，里面有你的 <code class="bg-gray-700 px-1 rounded text-red-400 font-bold">index.html</code> 文件。
+                                        <span class="block text-xs text-gray-500 mt-1">⚠️ 必须叫 index.html，不能叫其他名字！</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Create Repo -->
+                        <div id="gh-step-2" class="gh-box rounded-md p-6 gh-step-pending transition-all duration-300 opacity-50">
+                            <div class="flex justify-between items-start">
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <span class="bg-gray-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">2</span>
+                                    创建仓库 (Repository) <span class="checkmark text-green-500 ml-2">✓</span>
+                                </h2>
+                                <button onclick="ghCompleteStep(2)" id="gh-btn-2" class="gh-btn-green px-4 py-1.5 rounded-md text-sm font-bold" disabled>下一步</button>
+                            </div>
+                            <div class="mt-4 text-stone-300 space-y-4 hidden" id="gh-content-2">
+                                <p>1. 打开 GitHub 首页，点击右上角的 <span class="font-bold text-white">+</span> 号，选择 <strong>New repository</strong>。</p>
+                                <p>2. 按照下图填写信息：</p>
+                                <!-- Mockup UI -->
+                                <div class="bg-black border border-gray-700 p-4 rounded-md font-sans text-sm max-w-lg mx-auto">
+                                    <div class="mb-3">
+                                        <label class="block text-white font-bold mb-1">Repository name <span class="text-red-500">*</span></label>
+                                        <div class="bg-gray-900 border border-gray-600 rounded p-2 text-gray-400">my-ai-app</div>
+                                        <p class="text-xs text-gray-500 mt-1">名字随意，最好用英文，不要有空格。</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-4 h-4 rounded-full border border-gray-500 bg-white"></div>
+                                            <span class="font-bold text-white">Public</span>
+                                        </div>
+                                        <p class="text-xs text-gray-500 ml-6">任何人都能看到这个仓库（必须选 Public）。</p>
+                                    </div>
+                                    <div class="border-t border-gray-700 my-3"></div>
+                                    <div class="bg-green-600 text-white text-center py-2 rounded font-bold w-32">Create repository</div>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 bg-gray-800 rounded border border-gray-700 mt-2">
+                                    <input type="checkbox" id="gh-check2" class="w-5 h-5 accent-green-500" onchange="ghCheckInputs(2)">
+                                    <label for="gh-check2" class="cursor-pointer">我已创建好空仓库。</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Upload -->
+                        <div id="gh-step-3" class="gh-box rounded-md p-6 gh-step-pending transition-all duration-300 opacity-50">
+                            <div class="flex justify-between items-start">
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <span class="bg-gray-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">3</span>
+                                    上传文件 (核心步骤) <span class="checkmark text-green-500 ml-2">✓</span>
+                                </h2>
+                                <button onclick="ghCompleteStep(3)" id="gh-btn-3" class="gh-btn-green px-4 py-1.5 rounded-md text-sm font-bold" disabled>已上传</button>
+                            </div>
+                            <div class="mt-4 text-stone-300 space-y-4 hidden" id="gh-content-3">
+                                <p>1. 在刚才创建好的仓库页面，找到并点击蓝色的文字链接：<span class="text-blue-400 underline cursor-default">uploading an existing file</span>。</p>
+                                <p>2. 把你的 <code>index.html</code> 文件直接<strong>拖拽</strong>到网页中间的灰色区域。</p>
+                                <div class="bg-red-900/30 border border-red-500/50 p-4 rounded text-red-200 text-sm">
+                                    <strong>🔴 最容易出错的一步：</strong><br>
+                                    拖拽完文件后，必须滚动到页面<strong>最底部</strong>，点击绿色的 <strong>Commit changes</strong> 按钮！
+                                </div>
+                                <div class="flex items-center gap-3 p-3 bg-gray-800 rounded border border-gray-700 mt-2">
+                                    <input type="checkbox" id="gh-check3" class="w-5 h-5 accent-green-500" onchange="ghCheckInputs(3)">
+                                    <label for="gh-check3" class="cursor-pointer">我已点击 Commit changes，能看到文件列表了。</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Settings -->
+                        <div id="gh-step-4" class="gh-box rounded-md p-6 gh-step-pending transition-all duration-300 opacity-50">
+                            <div class="flex justify-between items-start">
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <span class="bg-gray-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">4</span>
+                                    开启 GitHub Pages <span class="checkmark text-green-500 ml-2">✓</span>
+                                </h2>
+                                <button onclick="ghCompleteStep(4)" id="gh-btn-4" class="gh-btn-green px-4 py-1.5 rounded-md text-sm font-bold" disabled>配置完成</button>
+                            </div>
+                            <div class="mt-4 text-stone-300 space-y-4 hidden" id="gh-content-4">
+                                <p>1. 点击仓库顶部菜单栏最右侧的 <strong>⚙️ Settings</strong>。</p>
+                                <p>2. 在左侧侧边栏中，向下滚动，找到并点击 <strong>Pages</strong>。</p>
+                                <p>3. 在 "Build and deployment" 下方，找到 <strong>Branch</strong> 选项。</p>
+                                <p>4. 将 <code class="bg-gray-700 px-1 rounded">None</code> 改为 <code class="bg-gray-700 px-1 rounded">main</code> (或 master)，点击 <strong>Save</strong>。</p>
+                                <!-- Mockup -->
+                                <div class="bg-black border border-gray-700 p-4 rounded-md font-sans text-sm max-w-lg mx-auto">
+                                    <div class="text-gray-400 text-xs mb-2">Branch</div>
+                                    <div class="flex gap-2">
+                                        <div class="bg-gray-800 text-white p-1 px-3 rounded border border-gray-600">main</div>
+                                        <div class="bg-gray-800 text-white p-1 px-3 rounded border border-gray-600">/ (root)</div>
+                                        <div class="bg-gray-700 text-white p-1 px-3 rounded border border-gray-600 font-bold">Save</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 bg-gray-800 rounded border border-gray-700 mt-2">
+                                    <input type="checkbox" id="gh-check4" class="w-5 h-5 accent-green-500" onchange="ghCheckInputs(4)">
+                                    <label for="gh-check4" class="cursor-pointer">我已经保存了 Branch 设置，页面提示 Saved。</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 5: Success & Troubleshooting -->
+                        <div id="gh-step-5" class="gh-box rounded-md p-6 gh-step-pending transition-all duration-300 opacity-50">
+                            <div class="flex justify-between items-start">
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <span class="bg-gray-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">5</span>
+                                    获取链接与等待
+                                </h2>
+                            </div>
+                            <div class="mt-4 text-stone-300 space-y-4 hidden" id="gh-content-5">
+                                <p>设置完成后，GitHub 需要 1-2 分钟来构建你的网站。请稍等片刻，刷新 Pages 设置页面。</p>
+                                <div class="bg-green-900/30 border border-green-500/50 p-4 rounded text-green-200 text-sm">
+                                    <strong>Your site is live at:</strong><br>
+                                    <a href="#" class="underline text-white font-bold cursor-default">https://你的用户名.github.io/仓库名/</a>
+                                </div>
+                                <div class="mt-4 p-4 bg-gray-800 rounded border border-gray-700">
+                                    <h3 class="text-amber-500 font-bold mb-2">常见问题 (Troubleshooting)</h3>
+                                    <ul class="text-sm space-y-2 list-disc list-inside">
+                                        <li><strong>404 错误？</strong> 检查文件名是否是 <code>index.html.txt</code> (Windows常见坑)。</li>
+                                        <li><strong>还是 404？</strong> 确保 <code>index.html</code> 在仓库根目录，没有藏在文件夹里。</li>
+                                        <li><strong>构建失败？</strong> 在仓库新建一个名为 <code>.nojekyll</code> 的空文件。</li>
+                                    </ul>
+                                </div>
+                                <div class="text-center mt-6">
+                                    <p class="text-2xl animate-bounce">🎉</p>
+                                    <p class="text-white font-bold">恭喜！你现在也是有个人网站的开发者了！</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PACKAGING (V2) -->
+        <section id="view-packaging" class="hidden-content fade-in">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">如何变成安卓 App？</h2>
+                <p class="text-stone-600">如果你希望它以图标的形式出现在手机桌面上。</p>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100 flex flex-col md:flex-row gap-6">
+                    <div class="flex-shrink-0 flex items-center justify-center w-16 h-16 bg-orange-100 text-orange-600 rounded-full text-2xl font-bold">A</div>
+                    <div class="flex-grow">
+                        <h3 class="text-xl font-bold text-stone-800">Website 2 APK Builder (PC端)</h3>
+                        <p class="text-sm text-stone-500 mt-1">这是一款 Windows 软件。</p>
+                        <ul class="mt-4 space-y-2 text-stone-600 text-sm list-disc list-inside">
+                            <li>下载并运行软件。</li>
+                            <li>选择 "Local HTML Website"。</li>
+                            <li>上传包含 index.html 的文件夹。</li>
+                            <li>点击 "Build APK"。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100 flex flex-col md:flex-row gap-6">
+                    <div class="flex-shrink-0 flex items-center justify-center w-16 h-16 bg-blue-100 text-blue-600 rounded-full text-2xl font-bold">B</div>
+                    <div class="flex-grow">
+                        <h3 class="text-xl font-bold text-stone-800">HBuilderX (云打包)</h3>
+                        <p class="text-sm text-stone-500 mt-1">国产免费 IDE，适合稍微懂一点点的用户。</p>
+                        <ul class="mt-4 space-y-2 text-stone-600 text-sm list-disc list-inside">
+                            <li>新建 5+App 项目。</li>
+                            <li>把 HTML 代码粘贴进去。</li>
+                            <li>菜单栏 -> 发行 -> 云打包。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PROMPTING (V2) -->
+        <section id="view-prompting" class="hidden-content fade-in">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">复制这些指令</h2>
+                <p class="text-stone-600">要想一次成功，必须使用结构化的指令。</p>
+            </div>
+
+            <div class="bg-stone-800 rounded-xl overflow-hidden shadow-lg">
+                <div class="bg-stone-900 p-3 flex justify-between items-center">
+                    <span class="text-stone-400 text-xs uppercase tracking-wider">Gemini / ChatGPT Prompt</span>
+                    <button class="text-xs bg-stone-700 text-white px-2 py-1 rounded hover:bg-stone-600">Copy</button>
+                </div>
+                <div class="p-6 code-scroll overflow-x-auto">
+<pre class="text-green-400 font-mono text-sm leading-relaxed whitespace-pre-wrap">
+你是一个前端专家。请帮我生成一个**单页应用 (SPA)** 的 HTML 文件。
+
+**主题：** [在此处填写你的想法，如：番茄钟 / 记账本 / 背单词卡片]
+
+**功能要求：**
+1. [功能点1，如：可以点击开始倒计时]
+2. [功能点2，如：结束后播放提示音]
+3. [功能点3，如：数据保存在本地]
+
+**技术限制 (关键)：**
+- 只输出**一个** HTML 文件。
+- 使用 Tailwind CSS 美化，风格为 [现代/可爱/极简]。
+- 使用原生 JS 或 Vue (CDN)，不要使用此时无法访问的外部资源。
+- 确保包含所有 CSS 和 JS，不要留任何 "待补充" 的空位。
+</pre>
+                </div>
+            </div>
+            <p class="mt-4 text-sm text-stone-500 text-center">将这段话发给 AI，把中括号里的内容改成你自己的想法。</p>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-stone-200 mt-auto py-8">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-stone-500 mb-2">v2.2 包含完整 Web 发布教程</p>
+            <p class="text-xs text-stone-400">本页面由 AI 生成，可随意分享</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- State ---
+        const state = {
+            currentView: 'home',
+            processData: [
+                {
+                    title: "1. 构思与生成",
+                    content: "向 AI 发送指令（Prompt）。获取一整段 HTML 代码。点击代码框右上角的 Copy 按钮。<br><br><strong>新手提示：</strong>如果代码太长中断了，回复“继续”即可。",
+                    icon: "💭"
+                },
+                {
+                    title: "2. 本地保存",
+                    content: "在电脑桌面上新建文本文档，粘贴代码。保存，然后把文件名从 <code>新建文本文档.txt</code> 改为 <code>index.html</code>。<br><br><strong>注意：</strong>必须开启电脑的“显示文件扩展名”功能，否则你可能只是把它改成了 index.html.txt。",
+                    icon: "💾"
+                },
+                {
+                    title: "3. 浏览器运行",
+                    content: "双击 index.html，浏览器会直接打开它。这就是一个本地网页。<br><br>如果满意，就可以去【发布网页】或【打包安卓】了。",
+                    icon: "▶️"
+                }
+            ]
+        };
+
+        // --- Navigation ---
+        function navTo(viewId) {
+            // Hide all sections
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden-content'));
+            const target = document.getElementById(`view-${viewId}`);
+            if(target) target.classList.remove('hidden-content');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active-nav');
+                // General reset
+                if(btn.id !== 'nav-publishing') btn.classList.add('text-stone-600');
+            });
+
+            // Special handling: When inside GitHub Guide, keep "Publishing" nav active
+            let activeBtnId = `nav-${viewId}`;
+            if(viewId === 'github-guide') activeBtnId = 'nav-publishing';
+
+            const activeBtn = document.getElementById(activeBtnId);
+            if(activeBtn) {
+                activeBtn.classList.add('active-nav');
+                activeBtn.classList.remove('text-stone-600');
+            }
+            
+            // Mobile menu close
+            document.getElementById('mobile-menu').classList.add('hidden');
+            
+            // Auto scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        // --- Process Logic ---
+        function updateProcess(stepIndex) {
+            const data = state.processData[stepIndex];
+            const container = document.getElementById('process-detail');
+            container.innerHTML = `
+                <div class="flex items-start gap-4 fade-in">
+                    <div class="text-4xl p-2 bg-stone-50 rounded-lg">${data.icon}</div>
+                    <div>
+                        <h3 class="text-xl font-bold text-stone-800 mb-4">${data.title}</h3>
+                        <p class="text-stone-600 leading-relaxed">${data.content}</p>
+                    </div>
+                </div>
+            `;
+            
+            // Highlight active card
+            for(let i=0; i<3; i++) {
+                const card = document.getElementById(`p-step-${i}`);
+                if (i === stepIndex) {
+                    card.className = "process-card cursor-pointer bg-blue-50 border-2 border-blue-500 p-4 rounded-lg text-center shadow-md transition";
+                    card.querySelector('div').className = "font-bold text-blue-800";
+                } else {
+                    card.className = "process-card cursor-pointer bg-white border border-stone-200 p-4 rounded-lg text-center hover:bg-stone-50 transition";
+                    card.querySelector('div').className = "font-bold text-stone-700";
+                }
+            }
+        }
+
+        // --- GitHub Guide Detailed Logic ---
+        function ghCheckInputs(stepId) {
+            const btn = document.getElementById(`gh-btn-${stepId}`);
+            let allChecked = true;
+            
+            // Step 1 Checks
+            if(stepId === 1 && (!document.getElementById('gh-check1a').checked || !document.getElementById('gh-check1b').checked)) allChecked = false;
+            // Step 2 Checks
+            if(stepId === 2 && !document.getElementById('gh-check2').checked) allChecked = false;
+            // Step 3 Checks
+            if(stepId === 3 && !document.getElementById('gh-check3').checked) allChecked = false;
+            // Step 4 Checks
+            if(stepId === 4 && !document.getElementById('gh-check4').checked) allChecked = false;
+
+            btn.disabled = !allChecked;
+        }
+
+        function ghCompleteStep(stepId) {
+            // Mark current as complete
+            const currentEl = document.getElementById(`gh-step-${stepId}`);
+            currentEl.classList.remove('gh-step-active');
+            currentEl.classList.add('gh-step-completed');
+            
+            // Update button text
+            const btn = document.getElementById(`gh-btn-${stepId}`);
+            btn.innerHTML = "完成 ✓";
+            
+            // Update progress
+            const totalSteps = 5;
+            document.getElementById('gh-progress-bar').style.width = `${(stepId/totalSteps)*100}%`;
+            document.getElementById('gh-progress-text').innerText = `进度: ${stepId}/${totalSteps}`;
+
+            // Reveal next step
+            const nextId = stepId + 1;
+            if(nextId <= totalSteps) {
+                const nextEl = document.getElementById(`gh-step-${nextId}`);
+                nextEl.classList.remove('opacity-50', 'gh-step-pending');
+                nextEl.classList.add('gh-step-active');
+                
+                // Show content for next step
+                const contentEl = document.getElementById(`gh-content-${nextId}`);
+                if(contentEl) {
+                    contentEl.classList.remove('hidden');
+                    contentEl.classList.add('fade-in');
+                }
+
+                // Smooth scroll
+                setTimeout(() => {
+                    nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            } else {
+                document.getElementById('gh-progress-text').innerText = "全部完成！🎉";
+            }
+        }
+
+        // --- Chart ---
+        function initCharts() {
+            const ctx1 = document.getElementById('efficiencyChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['构思', '生成代码', '本地测试', 'Netlify 发布'],
+                    datasets: [{
+                        label: '时间消耗 (分钟)',
+                        data: [10, 2, 5, 1],
+                        backgroundColor: ['#e5e7eb', '#93c5fd', '#60a5fa', '#2563eb'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                document.getElementById('mobile-menu').classList.toggle('hidden');
+            });
+            initCharts();
+            updateProcess(0);
+            navTo('home');
+        });
+    </script>
+</body>
+</html>
